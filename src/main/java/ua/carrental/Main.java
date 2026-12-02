@@ -1,9 +1,13 @@
 package ua.carrental;
 
+import ua.carrental.api.ApiServer;
 import ua.carrental.config.AppConfig;
-import ua.carrental.loader.*;
-import ua.carrental.model.*;
-import ua.carrental.repository.*;
+import ua.carrental.loader.DataLoader;
+import ua.carrental.loader.LoadResult;
+import ua.carrental.model.Car;
+import ua.carrental.model.Payment;
+import ua.carrental.repository.CarRepository;
+import ua.carrental.repository.PaymentRepository;
 import ua.carrental.storage.FileStorage;
 
 import jakarta.validation.Validation;
@@ -13,9 +17,7 @@ import jakarta.validation.ValidatorFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.nio.file.Path;
-import java.util.List;
 
 public class Main {
 
@@ -24,29 +26,20 @@ public class Main {
 
     public static void main(String[] args) {
 
-        try (ValidatorFactory factory =
-                     Validation.buildDefaultValidatorFactory()) {
-
-            Validator validator = factory.getValidator();
-
+        try {
             AppConfig config = AppConfig.load();
+
+            int port = Integer.parseInt(
+                    config.get("server.port"));
 
             Path carsFile = config.getPath("cars.file");
             Path paymentsFile = config.getPath("payments.file");
-            Path brokenFile = config.getPath("broken.file");
-            Path savedFile = config.getPath("cars.saved.file");
 
-            System.out.println("Лабораторна робота №6");
-            System.out.println("Файли, серіалізація та валідація");
+            Path carsOutput =
+                    config.getPath("server.cars.output");
 
-            System.out.println("\n1. Читання конфігурації");
-
-            System.out.println("Автомобілі: " + carsFile);
-            System.out.println("Платежі: " + paymentsFile);
-            System.out.println("Пошкоджений файл: " + brokenFile);
-            System.out.println("Файл збереження: " + savedFile);
-
-            logger.info("Configuration loaded");
+            Path paymentsOutput =
+                    config.getPath("server.payments.output");
 
             CarRepository cars = new CarRepository();
             PaymentRepository payments = new PaymentRepository();
@@ -57,153 +50,107 @@ public class Main {
             FileStorage<Payment> paymentStorage =
                     new FileStorage<>(Payment.class);
 
-            DataLoader<Car> carLoader =
-                    new DataLoader<>(carStorage, cars, validator);
+            try (ValidatorFactory factory =
+                         Validation.buildDefaultValidatorFactory()) {
 
-            DataLoader<Payment> paymentLoader =
-                    new DataLoader<>(paymentStorage, payments, validator);
+                Validator validator = factory.getValidator();
 
-            System.out.println("\n2. Завантаження автомобілів JSON");
+                DataLoader<Car> carLoader =
+                        new DataLoader<>(
+                                carStorage, cars, validator);
 
-            LoadResult carResult = carLoader.load(carsFile);
-            printResult(carResult);
+                DataLoader<Payment> paymentLoader =
+                        new DataLoader<>(
+                                paymentStorage, payments, validator);
 
-            System.out.println("\n3. Завантаження платежів YAML");
+                LoadResult carResult =
+                        carLoader.load(carsFile);
 
-            LoadResult paymentResult =
-                    paymentLoader.load(paymentsFile);
+                LoadResult paymentResult =
+                        paymentLoader.load(paymentsFile);
 
-            printResult(paymentResult);
+                printResult("Автомобілі", carResult);
+                printResult("Платежі", paymentResult);
 
-            System.out.println("\n4. Автомобілі в репозиторії");
+                ApiServer server = new ApiServer(
+                        port, cars, payments, validator);
 
-            cars.findAll().forEach(System.out::println);
+                server.start();
 
-            System.out.println("\n5. Платежі в репозиторії");
+                Runtime.getRuntime().addShutdownHook(
+                        new Thread(() -> {
 
-            payments.findAll().forEach(payment ->
-                    System.out.println(
-                            payment.paymentId() +
-                                    " | " + payment.amount() +
-                                    " грн | " + payment.paymentDate() +
-                                    " | " + payment.paymentMethod()));
+                            try {
+                                server.stop();
 
-            System.out.println("\n6. Завантаження пошкодженого файлу");
+                                carStorage.save(
+                                        carsOutput, cars.findAll());
 
-            LoadResult brokenResult =
-                    carLoader.load(brokenFile);
+                                paymentStorage.save(
+                                        paymentsOutput,
+                                        payments.findAll());
 
-            printResult(brokenResult);
+                                logger.info(
+                                        "Repository data saved");
 
-            System.out.println("\n7. Зміна вмісту репозиторію");
+                                System.out.println(
+                                        "Дані успішно збережено");
 
-            Car newCar = Car.of(
-                    "CE2026AA",
-                    "Toyota Camry",
-                    2024,
-                    12000,
-                    CarStatus.AVAILABLE
-            );
+                            } catch (Exception e) {
 
-            if (validator.validate(newCar).isEmpty()) {
-                cars.addIfAbsent(newCar);
+                                logger.error(
+                                        "Shutdown failed", e);
+                            }
+                        })
+                );
+
+                System.out.println();
+                System.out.println("Сервер успішно запущено");
+
+                System.out.println(
+                        "Адреса: http://localhost:" + server.port());
+
+                System.out.println(
+                        "Автомобілі: http://localhost:"
+                                + server.port() + "/api/cars");
+
+                System.out.println(
+                        "Платежі: http://localhost:"
+                                + server.port() + "/api/payments");
+
+                System.out.println(
+                        "Для зупинки сервера натисніть Ctrl+C");
+
+                server.join();
             }
 
-            cars.removeByIdentity("CE1002AA");
+        } catch (Exception e) {
 
-            System.out.println("Кількість автомобілів: "
-                    + cars.size());
+            logger.error("Application failed", e);
 
-            System.out.println("\n8. Збереження автомобілів");
-
-            List<Car> original = cars.findAll();
-
-            carStorage.save(savedFile, original);
-
-            System.out.println("Дані збережено у файл: "
-                    + savedFile);
-
-            logger.info("Saved {} cars to {}",
-                    original.size(), savedFile);
-
-            System.out.println("\n9. Повторне завантаження");
-
-            CarRepository restoredCars = new CarRepository();
-
-            DataLoader<Car> restoredLoader =
-                    new DataLoader<>(
-                            carStorage, restoredCars, validator);
-
-            LoadResult restoredResult =
-                    restoredLoader.load(savedFile);
-
-            printResult(restoredResult);
-
-            System.out.println("\n10. Порівняння даних");
-
-            List<Car> restored = restoredCars.findAll();
-
-            boolean equal = original.size() == restored.size();
-
-            if (equal) {
-                for (int i = 0; i < original.size(); i++) {
-
-                    Car a = original.get(i);
-                    Car b = restored.get(i);
-
-                    if (!a.equals(b) ||
-                            !a.getModel().equals(b.getModel()) ||
-                            a.getYear() != b.getYear() ||
-                            a.getMileage() != b.getMileage() ||
-                            a.getStatus() != b.getStatus()) {
-
-                        equal = false;
-                        break;
-                    }
-                }
-            }
-
-            System.out.println("Початкова кількість: "
-                    + original.size());
-
-            System.out.println("Відновлена кількість: "
-                    + restored.size());
-
-            System.out.println("Дані збігаються: "
-                    + (equal ? "Так" : "Ні"));
-
-            logger.info("Round-trip comparison: {}", equal);
-
-            System.out.println("\nПрограма завершила роботу");
-
-            logger.info("Application completed successfully");
-
-        } catch (IOException | IllegalArgumentException e) {
-
-            logger.error("Application error", e);
-
-            System.out.println("Помилка: " + e.getMessage());
+            System.out.println(
+                    "Помилка запуску програми: " + e.getMessage());
         }
     }
 
-    private static void printResult(LoadResult result) {
+    private static void printResult(
+            String title, LoadResult result) {
 
-        System.out.println("Прочитано: " + result.readCount());
-        System.out.println("Додано: " + result.addedCount());
-        System.out.println("Відкинуто: " + result.rejectedCount());
+        System.out.println();
+        System.out.println(title);
+        System.out.println(
+                "Прочитано: " + result.readCount());
 
-        if (!result.rejected().isEmpty()) {
+        System.out.println(
+                "Додано: " + result.addedCount());
 
-            System.out.println("Відкинуті записи:");
+        System.out.println(
+                "Відкинуто: " + result.rejectedCount());
 
-            for (RejectedRecord record : result.rejected()) {
-
+        result.rejected().forEach(record ->
                 System.out.println(
-                        "Запис №" + record.recordNumber() +
-                                " | Поле: " + record.field() +
-                                " | Причина: " + record.message()
-                );
-            }
-        }
+                        "Запис №" + record.recordNumber()
+                                + ": " + record.field()
+                                + " - " + record.message()));
     }
 }
