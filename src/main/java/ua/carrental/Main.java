@@ -1,15 +1,15 @@
 package ua.carrental;
 
 import ua.carrental.model.*;
+import ua.carrental.repository.GenericRepository;
+import ua.carrental.exception.DuplicateIdentityException;
 import ua.carrental.loader.CustomerLoader;
-import ua.carrental.loader.BranchLoader;
-import ua.carrental.exception.InvalidDataException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDate;
 import java.nio.file.Path;
-import java.util.List;
 
 public class Main {
 
@@ -20,77 +20,131 @@ public class Main {
 
         log.info("Application started");
 
-        System.out.println("\n1. Читання даних клієнтів");
+        GenericRepository<Car> cars =
+                new GenericRepository<>(Car.class,
+                        car -> car.getLicensePlate());
 
-        List<Customer> customers =
-                CustomerLoader.load(Path.of("data/customers.csv"));
+        GenericRepository<Customer> customers =
+                new GenericRepository<>(Customer.class,
+                        customer -> customer.driverLicense());
 
-        for (Customer customer : customers) {
-            System.out.println(customer);
+        GenericRepository<Payment> payments =
+                new GenericRepository<>(Payment.class,
+                        payment -> payment.paymentId());
+
+        System.out.println("\n1. Створення об'єктів");
+
+        Car car = Car.of("CE1234AB", "Toyota Corolla",
+                2020, 65000, CarStatus.AVAILABLE);
+
+        Customer customer = new Customer(
+                "DL999999", "Ivan", "Petrenko",
+                LocalDate.of(1995, 5, 12));
+
+        Branch branch = new Branch(
+                "Central Branch", "Chernivtsi");
+
+        Rental rental = new Rental(
+                car, customer, branch,
+                LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 6));
+
+        Payment payment = new Payment(
+                "P001", rental, 7500,
+                LocalDate.of(2026, 12, 1),
+                PaymentMethod.CASH);
+
+        cars.add(car);
+        customers.add(customer);
+        payments.add(payment);
+
+        System.out.println("\n2. Пошук автомобіля");
+
+        System.out.println(cars.findByIdentity("CE1234AB")
+                .map(Object::toString)
+                .orElse("Автомобіль не знайдено"));
+
+        System.out.println(cars.findByIdentity("AA0000AA")
+                .map(Object::toString)
+                .orElse("Автомобіль не знайдено"));
+
+        System.out.println("\n3. Пошук клієнта");
+
+        System.out.println(customers.findByIdentity("DL999999")
+                .map(Object::toString)
+                .orElse("Клієнта не знайдено"));
+
+        System.out.println(customers.findByIdentity("DL000000")
+                .map(Object::toString)
+                .orElse("Клієнта не знайдено"));
+
+        System.out.println("\n4. Пошук платежу");
+
+        System.out.println(payments.findByIdentity("P001")
+                .map(Object::toString)
+                .orElse("Платіж не знайдено"));
+
+        System.out.println(payments.findByIdentity("P999")
+                .map(Object::toString)
+                .orElse("Платіж не знайдено"));
+
+        System.out.println("\n5. Завантаження клієнтів із CSV");
+
+        for (Customer item : CustomerLoader.load(
+                Path.of("data/customers.csv"))) {
+
+            if (!customers.addIfAbsent(item)) {
+                System.out.println("Пропущено дублікат: "
+                        + item.driverLicense());
+            }
         }
 
-        System.out.println("Кількість клієнтів: " + customers.size());
+        System.out.println("Кількість клієнтів: "
+                + customers.size());
 
-        System.out.println("\n2. Читання даних філій");
-
-        List<Branch> branches =
-                BranchLoader.load(Path.of("data/branches.csv"));
-
-        for (Branch branch : branches) {
-            System.out.println(branch);
+        for (Customer item : customers.findAll()) {
+            System.out.println(item);
         }
 
-        System.out.println("Кількість філій: " + branches.size());
-
-        System.out.println("\n3. Читання відсутнього файлу");
-
-        List<Customer> missing =
-                CustomerLoader.load(Path.of("data/missing.csv"));
-
-        System.out.println("Кількість отриманих записів: " + missing.size());
-        System.out.println("Програма продовжує роботу");
-
-        System.out.println("\n4. Обробка власного виключення");
+        System.out.println("\n6. Перевірка дубліката через add");
 
         try {
-            CustomerLoader.parseLine(
-                    "DL123456,Ivan,Petrenko,abc", 1);
-
-        } catch (InvalidDataException e) {
-            System.out.println("Некоректні дані клієнта");
-            log.warn("Invalid customer data", e);
+            cars.add(car);
+        } catch (DuplicateIdentityException e) {
+            System.out.println("Помилка: автомобіль вже існує");
         }
 
-        System.out.println("\n5. Створення автомобіля");
+        System.out.println("\n7. Перевірка через addIfAbsent");
 
-        Car car = Car.of(
-                "CE1234AB",
-                "Toyota Corolla",
-                2020,
-                65000,
-                CarStatus.AVAILABLE
-        );
+        boolean added = cars.addIfAbsent(car);
 
-        System.out.println(car);
-        log.info("Car created successfully");
+        System.out.println("Об'єкт додано: " + added);
+        System.out.println("Кількість автомобілів: " + cars.size());
 
-        System.out.println("\n6. Перевірка некоректного пробігу");
+        System.out.println("\n8. Видалення об'єктів");
+
+        System.out.println("Видалення наявного автомобіля: "
+                + cars.removeByIdentity("CE1234AB"));
+
+        System.out.println("Видалення відсутнього автомобіля: "
+                + cars.removeByIdentity("AA0000AA"));
+
+        System.out.println("\n9. Перевірка некоректних даних");
 
         try {
-            car.setMileage(-100);
-
+            cars.add(null);
         } catch (IllegalArgumentException e) {
-            System.out.println("Помилка: некоректний пробіг");
-            log.warn("Invalid mileage value", e);
-
-        } finally {
-            System.out.println("Поточний пробіг: " + car.getMileage());
+            System.out.println("Помилка: некоректний об'єкт");
         }
 
-        System.out.println("\n7. Завершення роботи");
+        System.out.println("\n10. Кількість об'єктів");
+
+        System.out.println("Автомобілі: " + cars.size());
+        System.out.println("Клієнти: " + customers.size());
+        System.out.println("Платежі: " + payments.size());
 
         log.info("Application completed successfully");
 
-        System.out.println("Програма успішно завершила роботу");
+        System.out.println("\nПрограма успішно завершила роботу");
     }
 }

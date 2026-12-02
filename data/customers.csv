@@ -2,7 +2,8 @@ driverLicense,firstName,lastName,birthDate
 DL123456,Ivan,Petrenko,1995-05-12
 DL234567,Olena,Kovalenko,1998-08-20
 DL345678,Andrii,Melnyk,1990-03-15
-DL456789,,Shevchenko,1996-07-10
-DL567890,Anna,Bondarenko,2020-04-12
-DL678901,Maxym,Tkachenko,abc
+DL456789,,Shevchenko,1996-06-10
+DL567890,Petro,Bondarenko,2020-04-12
+DL678901,Oleh,Tkachenko,abc
 DL789012,Maria,Kravchuk,1999-11-25
+DL123456,Ivan,Petrenko,1995-05-12
