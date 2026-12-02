@@ -10,10 +10,10 @@ public class Car extends BaseEntity {
     private final String model;
     private final int year;
     private int mileage;
-    private String status;
+    private CarStatus status;
 
     private Car(String licensePlate, String model, int year,
-                int mileage, String status) {
+                int mileage, CarStatus status) {
         super();
 
         this.licensePlate =
@@ -27,7 +27,7 @@ public class Car extends BaseEntity {
     }
 
     public static Car of(String licensePlate, String model,
-                         int year, int mileage, String status) {
+                         int year, int mileage, CarStatus status) {
         return new Car(licensePlate, model, year, mileage, status);
     }
 
@@ -47,7 +47,7 @@ public class Car extends BaseEntity {
         return mileage;
     }
 
-    public String getStatus() {
+    public CarStatus getStatus() {
         return status;
     }
 
@@ -55,8 +55,8 @@ public class Car extends BaseEntity {
         this.mileage = CarRentalUtils.validateMileage(mileage);
     }
 
-    public final void setStatus(String status) {
-        this.status = CarRentalUtils.validateStatus(status);
+    public final void setStatus(CarStatus status) {
+        this.status = CarRentalUtils.requireNotNull(status, "Status");
     }
 
     public int carAgeYears() {
@@ -89,7 +89,7 @@ public class Car extends BaseEntity {
                 ", model='" + model + '\'' +
                 ", year=" + year +
                 ", mileage=" + mileage +
-                ", status='" + status + '\'' +
+                ", status=" + status +
                 ", createdAt=" + createdAt +
                 '}';
     }

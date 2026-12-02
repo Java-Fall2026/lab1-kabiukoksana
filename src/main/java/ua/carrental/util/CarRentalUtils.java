@@ -3,23 +3,16 @@ package ua.carrental.util;
 import java.time.LocalDate;
 import java.time.Year;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
 import ua.carrental.model.Car;
 import ua.carrental.model.Rental;
+import ua.carrental.model.CarStatus;
+import ua.carrental.model.PaymentMethod;
 
 public class CarRentalUtils {
 
     static final int MIN_YEAR = 1900;
     static final int MAX_MILEAGE = 2000000;
     static final int MIN_AGE = 18;
-
-    static final String[] STATUSES = {
-            "AVAILABLE", "RENTED", "MAINTENANCE", "RESERVED"
-    };
-
-    static final String[] PAYMENT_METHODS = {
-            "CREDIT_CARD", "DEBIT_CARD", "CASH", "ONLINE"
-    };
 
     private CarRentalUtils() {
     }
@@ -59,32 +52,6 @@ public class CarRentalUtils {
                 mileage, 0, MAX_MILEAGE, "Mileage");
     }
 
-    private static String validateChoice(String value,
-                                         String[] allowed,
-                                         String fieldName) {
-        if (value != null) {
-            String normalized = FormatHelper.normalize(value);
-
-            for (String item : allowed) {
-                if (item.equals(normalized)) {
-                    return normalized;
-                }
-            }
-        }
-
-        throw new IllegalArgumentException(
-                fieldName + " must be one of " +
-                        Arrays.toString(allowed) + ", got: " + value);
-    }
-
-    public static String validateStatus(String status) {
-        return validateChoice(status, STATUSES, "Status");
-    }
-
-    public static String validatePaymentMethod(String method) {
-        return validateChoice(method, PAYMENT_METHODS, "Payment method");
-    }
-
     public static LocalDate validateBirthDate(LocalDate date) {
         requireNotNull(date, "Birth date");
 
@@ -99,6 +66,7 @@ public class CarRentalUtils {
     public static LocalDate validateEndDate(LocalDate end,
                                             LocalDate start) {
         requireNotNull(end, "End date");
+        requireNotNull(start, "Start date");
 
         if (end.isBefore(start)) {
             throw new IllegalArgumentException(
@@ -112,6 +80,7 @@ public class CarRentalUtils {
     public static LocalDate validatePaymentDate(LocalDate date,
                                                 LocalDate start) {
         requireNotNull(date, "Payment date");
+        requireNotNull(start, "Start date");
 
         if (date.isBefore(start)) {
             throw new IllegalArgumentException(
@@ -126,12 +95,32 @@ public class CarRentalUtils {
         requireNotNull(rental, "Rental");
 
         return ChronoUnit.DAYS.between(
-                rental.getStartDate(), rental.getEndDate());
+                rental.startDate(), rental.endDate());
     }
 
     public static int carAgeYears(Car car) {
         requireNotNull(car, "Car");
 
         return Year.now().getValue() - car.getYear();
+    }
+
+    public static String statusDescription(CarStatus status) {
+        requireNotNull(status, "Status");
+
+        return switch (status) {
+            case AVAILABLE -> "Доступний";
+            case RENTED -> "Орендований";
+            case MAINTENANCE -> "На обслуговуванні";
+            case RESERVED -> "Зарезервований";
+        };
+    }
+
+    public static boolean isElectronicPayment(PaymentMethod method) {
+        requireNotNull(method, "Payment method");
+
+        return switch (method) {
+            case CREDIT_CARD, DEBIT_CARD, ONLINE -> true;
+            case CASH -> false;
+        };
     }
 }
