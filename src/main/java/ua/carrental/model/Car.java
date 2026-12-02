@@ -2,9 +2,10 @@ package ua.carrental.model;
 
 import ua.common.BaseEntity;
 import ua.carrental.util.CarRentalUtils;
+
 import java.util.Objects;
 
-public class Car extends BaseEntity {
+public class Car extends BaseEntity implements Comparable<Car> {
 
     private final String licensePlate;
     private final String model;
@@ -14,20 +15,27 @@ public class Car extends BaseEntity {
 
     private Car(String licensePlate, String model, int year,
                 int mileage, CarStatus status) {
+
         super();
+
+        CarRentalUtils.requireNotBlank(licensePlate, "License plate");
+        CarRentalUtils.requireNotBlank(model, "Model");
+        CarRentalUtils.validateYear(year);
+        CarRentalUtils.validateMileage(mileage);
+        CarRentalUtils.requireNotNull(status, "Status");
 
         this.licensePlate =
                 CarRentalUtils.normalizeLicensePlate(licensePlate);
-        this.model =
-                CarRentalUtils.requireNotBlank(model, "Model");
-        this.year = CarRentalUtils.validateYear(year);
 
-        setMileage(mileage);
-        setStatus(status);
+        this.model = model;
+        this.year = year;
+        this.mileage = mileage;
+        this.status = status;
     }
 
     public static Car of(String licensePlate, String model,
                          int year, int mileage, CarStatus status) {
+
         return new Car(licensePlate, model, year, mileage, status);
     }
 
@@ -51,16 +59,19 @@ public class Car extends BaseEntity {
         return status;
     }
 
-    public final void setMileage(int mileage) {
-        this.mileage = CarRentalUtils.validateMileage(mileage);
+    public void setMileage(int mileage) {
+        CarRentalUtils.validateMileage(mileage);
+        this.mileage = mileage;
     }
 
-    public final void setStatus(CarStatus status) {
-        this.status = CarRentalUtils.requireNotNull(status, "Status");
+    public void setStatus(CarStatus status) {
+        CarRentalUtils.requireNotNull(status, "Status");
+        this.status = status;
     }
 
-    public int carAgeYears() {
-        return CarRentalUtils.carAgeYears(this);
+    @Override
+    public int compareTo(Car other) {
+        return licensePlate.compareTo(other.licensePlate);
     }
 
     @Override
@@ -69,11 +80,10 @@ public class Car extends BaseEntity {
             return true;
         }
 
-        if (obj == null || getClass() != obj.getClass()) {
+        if (!(obj instanceof Car other)) {
             return false;
         }
 
-        Car other = (Car) obj;
         return licensePlate.equals(other.licensePlate);
     }
 
@@ -90,7 +100,7 @@ public class Car extends BaseEntity {
                 ", year=" + year +
                 ", mileage=" + mileage +
                 ", status=" + status +
-                ", createdAt=" + createdAt +
+                ", createdAt=" + getCreatedAt() +
                 '}';
     }
 }
