@@ -1,0 +1,17 @@
+[
+  {"licensePlate":"CE1001AA","model":"Toyota Corolla","year":2020,"mileage":65000,"status":"AVAILABLE"},
+  {"licensePlate":"CE1002AA","model":"BMW X5","year":2023,"mileage":30000,"status":"RENTED"},
+  {"licensePlate":"CE1003AA","model":"Audi A4","year":2019,"mileage":85000,"status":"AVAILABLE"},
+  {"licensePlate":"CE1004AA","model":"Volkswagen Golf","year":2021,"mileage":45000,"status":"AVAILABLE"},
+  {"licensePlate":"CE1005AA","model":"Skoda Octavia","year":2022,"mileage":35000,"status":"RESERVED"},
+  {"licensePlate":"CE1006AA","model":"Ford Focus","year":2018,"mileage":95000,"status":"MAINTENANCE"},
+  {"licensePlate":"CE1007AA","model":"Hyundai Tucson","year":2024,"mileage":15000,"status":"AVAILABLE"},
+  {"licensePlate":"CE1008AA","model":"Kia Sportage","year":2020,"mileage":55000,"status":"RENTED"},
+  {"licensePlate":"CE1009AA","model":"Renault Megane","year":2017,"mileage":110000,"status":"AVAILABLE"},
+  {"licensePlate":"CE1010AA","model":"Mazda 6","year":2021,"mileage":40000,"status":"RESERVED"},
+  {"licensePlate":"CE1011AA","model":"Honda Civic","year":2023,"mileage":25000,"status":"AVAILABLE"},
+  {"licensePlate":"CE1012AA","model":"","year":2020,"mileage":50000,"status":"AVAILABLE"},
+  {"licensePlate":"CE1013AA","model":"Opel Astra","year":2021,"mileage":-500,"status":"AVAILABLE"},
+  {"licensePlate":"CE1014AA","model":"Nissan Qashqai","year":1800,"mileage":60000,"status":"AVAILABLE"},
+  {"licensePlate":"CE1001AA","model":"Toyota Corolla","year":2020,"mileage":65000,"status":"AVAILABLE"}
+]
