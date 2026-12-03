@@ -2,10 +2,6 @@ package ua.carrental.storage;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -21,23 +17,8 @@ public class FileStorage<T> {
     public FileStorage(Class<T> type) {
         this.type = type;
 
-        jsonMapper = configure(new ObjectMapper());
-        yamlMapper = configure(new ObjectMapper(new YAMLFactory()));
-    }
-
-    private ObjectMapper configure(ObjectMapper mapper) {
-        mapper.registerModule(new JavaTimeModule());
-
-        mapper.disable(
-                SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-
-        mapper.enable(
-                SerializationFeature.INDENT_OUTPUT);
-
-        mapper.enable(
-                DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
-
-        return mapper;
+        jsonMapper = JacksonConfig.jsonMapper();
+        yamlMapper = JacksonConfig.yamlMapper();
     }
 
     public ObjectMapper getMapper(Path file) {

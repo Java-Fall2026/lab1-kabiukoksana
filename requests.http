@@ -1,0 +1,221 @@
+@baseUrl = http://localhost:8080
+
+### GET all cars - 200
+GET {{baseUrl}}/api/cars
+
+### GET car by identity - 200
+GET {{baseUrl}}/api/cars/CE1001AA
+
+### GET sorted cars - 200
+GET {{baseUrl}}/api/cars?sort=year&order=desc
+
+### GET cars by model - 200
+GET {{baseUrl}}/api/cars?model=Toyota
+
+### GET cars by status - 200
+GET {{baseUrl}}/api/cars?status=AVAILABLE
+
+### GET cars by year range - 200
+GET {{baseUrl}}/api/cars?minYear=2020&maxYear=2024
+
+### GET cars with pagination - 200
+GET {{baseUrl}}/api/cars?limit=3&offset=1
+
+### GET cars with combined parameters - 200
+GET {{baseUrl}}/api/cars?sort=year&order=desc&status=AVAILABLE&limit=3
+
+### GET car statistics - 200
+GET {{baseUrl}}/api/cars/statistics
+
+### POST new car - 201
+POST {{baseUrl}}/api/cars
+Content-Type: application/json
+
+{
+  "licensePlate": "CE7777AA",
+  "model": "Toyota Camry",
+  "year": 2022,
+  "mileage": 35000,
+  "status": "AVAILABLE"
+}
+
+### POST duplicate car - 409
+POST {{baseUrl}}/api/cars
+Content-Type: application/json
+
+{
+  "licensePlate": "CE7777AA",
+  "model": "Toyota Camry",
+  "year": 2022,
+  "mileage": 35000,
+  "status": "AVAILABLE"
+}
+
+### PUT update car - 200
+PUT {{baseUrl}}/api/cars/CE7777AA
+Content-Type: application/json
+
+{
+  "licensePlate": "CE7777AA",
+  "model": "Toyota Camry",
+  "year": 2022,
+  "mileage": 40000,
+  "status": "RENTED"
+}
+
+### PUT identity mismatch - 400
+PUT {{baseUrl}}/api/cars/CE7777AA
+Content-Type: application/json
+
+{
+  "licensePlate": "CE8888AA",
+  "model": "Toyota Camry",
+  "year": 2022,
+  "mileage": 40000,
+  "status": "AVAILABLE"
+}
+
+### POST invalid car - 400
+POST {{baseUrl}}/api/cars
+Content-Type: application/json
+
+{
+  "licensePlate": "",
+  "model": "",
+  "year": 1800,
+  "mileage": -100,
+  "status": null
+}
+
+### POST broken JSON - 400
+POST {{baseUrl}}/api/cars
+Content-Type: application/json
+
+{
+  "licensePlate": "CE8888AA"
+  "model": "Toyota"
+}
+
+### POST unsupported content type - 415
+POST {{baseUrl}}/api/cars
+Content-Type: text/plain
+
+Invalid request
+
+### GET unknown parameter - 400
+GET {{baseUrl}}/api/cars?unknown=123
+
+### GET invalid sorting - 400
+GET {{baseUrl}}/api/cars?sort=unknown
+
+### GET invalid pagination - 400
+GET {{baseUrl}}/api/cars?limit=-5
+
+### GET missing car - 404
+GET {{baseUrl}}/api/cars/CE9999ZZ
+
+### PATCH unsupported method - 405
+PATCH {{baseUrl}}/api/cars/CE7777AA
+Content-Type: application/json
+
+{}
+
+### DELETE car - 204
+DELETE {{baseUrl}}/api/cars/CE7777AA
+
+### GET deleted car - 404
+GET {{baseUrl}}/api/cars/CE7777AA
+
+### GET all payments - 200
+GET {{baseUrl}}/api/payments
+
+### GET payment statistics - 200
+GET {{baseUrl}}/api/payments/statistics
+
+### GET payments sorted by amount - 200
+GET {{baseUrl}}/api/payments?sort=amount&order=desc
+
+### GET payments by method - 200
+GET {{baseUrl}}/api/payments?method=CASH
+
+### GET payments by amount range - 200
+GET {{baseUrl}}/api/payments?minAmount=500&maxAmount=5000
+
+### GET payments by date range - 200
+GET {{baseUrl}}/api/payments?from=2025-01-01&to=2026-12-31
+
+### GET payments with pagination - 200
+GET {{baseUrl}}/api/payments?limit=3&offset=1
+
+### POST new payment - 201
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "paymentId": "P777",
+  "rental": {
+    "car": {
+      "licensePlate": "CE1001AA",
+      "model": "Toyota Corolla",
+      "year": 2020,
+      "mileage": 65000,
+      "status": "AVAILABLE"
+    },
+    "customer": {
+      "driverLicense": "DL123456",
+      "firstName": "Іван",
+      "lastName": "Петренко",
+      "birthDate": "1995-05-12"
+    },
+    "branch": {
+      "name": "Центральна філія",
+      "location": "Чернівці"
+    },
+    "startDate": "2026-11-01",
+    "endDate": "2026-11-05"
+  },
+  "amount": 1500.50,
+  "paymentDate": "2026-11-01",
+  "paymentMethod": "CASH"
+}
+
+### GET payment by identity - 200
+GET {{baseUrl}}/api/payments/P777
+
+### PUT update payment - 200
+PUT {{baseUrl}}/api/payments/P777
+Content-Type: application/json
+
+{
+  "paymentId": "P777",
+  "rental": {
+    "car": {
+      "licensePlate": "CE1001AA",
+      "model": "Toyota Corolla",
+      "year": 2020,
+      "mileage": 65000,
+      "status": "AVAILABLE"
+    },
+    "customer": {
+      "driverLicense": "DL123456",
+      "firstName": "Іван",
+      "lastName": "Петренко",
+      "birthDate": "1995-05-12"
+    },
+    "branch": {
+      "name": "Центральна філія",
+      "location": "Чернівці"
+    },
+    "startDate": "2026-11-01",
+    "endDate": "2026-11-05"
+  },
+  "amount": 2000.75,
+  "paymentDate": "2026-11-02",
+  "paymentMethod": "CREDIT_CARD"
+}
+
+### DELETE payment - 204
+DELETE {{baseUrl}}/api/payments/P777
+
+### GET deleted payment - 404
+GET {{baseUrl}}/api/payments/P777

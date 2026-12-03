@@ -22,7 +22,7 @@ public class GenericRepository<T> {
         this.extractor = extractor;
     }
 
-    private String getIdentity(T item) {
+    public String identityOf(T item) {
         if (item == null) {
             logger.error("Item must not be null");
             throw new IllegalArgumentException("Item must not be null");
@@ -38,8 +38,8 @@ public class GenericRepository<T> {
         return identity;
     }
 
-    public void add(T item) {
-        String identity = getIdentity(item);
+    public synchronized void add(T item) {
+        String identity = identityOf(item);
 
         if (items.containsKey(identity)) {
             logger.warn("Duplicate {} rejected: {}",
@@ -53,8 +53,8 @@ public class GenericRepository<T> {
         logger.info("Added {}: {}", type.getSimpleName(), identity);
     }
 
-    public boolean addIfAbsent(T item) {
-        String identity = getIdentity(item);
+    public synchronized boolean addIfAbsent(T item) {
+        String identity = identityOf(item);
 
         if (items.containsKey(identity)) {
             logger.warn("Duplicate {} rejected: {}",
@@ -65,15 +65,31 @@ public class GenericRepository<T> {
         items.put(identity, item);
 
         logger.info("Added {}: {}", type.getSimpleName(), identity);
+        return true;
+    }
+
+    public synchronized void addAll(Collection<? extends T> items) {
+        items.forEach(this::add);
+    }
+
+    public synchronized boolean replace(T item) {
+        String identity = identityOf(item);
+
+        if (!items.containsKey(identity)) {
+            logger.warn("{} not found: {}",
+                    type.getSimpleName(), identity);
+            return false;
+        }
+
+        items.put(identity, item);
+
+        logger.info("Replaced {}: {}",
+                type.getSimpleName(), identity);
 
         return true;
     }
 
-    public void addAll(Collection<? extends T> items) {
-        items.forEach(this::add);
-    }
-
-    public boolean removeByIdentity(String identity) {
+    public synchronized boolean removeByIdentity(String identity) {
         T removed = items.remove(identity);
 
         if (removed == null) {
@@ -84,10 +100,11 @@ public class GenericRepository<T> {
 
         logger.info("Removed {}: {}",
                 type.getSimpleName(), identity);
+
         return true;
     }
 
-    public Optional<T> findByIdentity(String identity) {
+    public synchronized Optional<T> findByIdentity(String identity) {
         Optional<T> result = Optional.ofNullable(items.get(identity));
 
         if (result.isEmpty()) {
@@ -101,11 +118,11 @@ public class GenericRepository<T> {
         return result;
     }
 
-    public List<T> findAll() {
+    public synchronized List<T> findAll() {
         return List.copyOf(items.values());
     }
 
-    public int size() {
+    public synchronized int size() {
         return items.size();
     }
 
@@ -130,9 +147,10 @@ public class GenericRepository<T> {
         return result;
     }
 
-    public List<T> findAllSortedByIdentity(SortOrder order) {
+    public synchronized List<T> findAllSortedByIdentity(SortOrder order) {
         if (order == null) {
             logger.error("Sort order must not be null");
+
             throw new IllegalArgumentException(
                     "Sort order must not be null");
         }
