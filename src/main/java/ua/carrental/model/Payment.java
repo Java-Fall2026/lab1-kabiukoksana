@@ -1,26 +1,35 @@
 package ua.carrental.model;
 
-import ua.carrental.util.CarRentalUtils;
+import ua.carrental.validation.ValidPaymentDate;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 import java.util.Comparator;
 
+@ValidPaymentDate
 public record Payment(
-        String paymentId,
-        Rental rental,
-        double amount,
-        LocalDate paymentDate,
-        PaymentMethod paymentMethod
-) implements Comparable<Payment> {
 
-    public Payment {
-        CarRentalUtils.requireNotBlank(paymentId, "Payment ID");
-        CarRentalUtils.requireNotNull(rental, "Rental");
-        CarRentalUtils.requirePositive(amount, "Amount");
-        CarRentalUtils.validatePaymentDate(
-                paymentDate, rental.startDate());
-        CarRentalUtils.requireNotNull(paymentMethod, "Payment method");
-    }
+        @NotBlank(message = "Номер платежу не може бути порожнім")
+        @Pattern(regexp = "P[0-9]{3,}",
+                message = "Неправильний формат номера платежу")
+        String paymentId,
+
+        @NotNull(message = "Оренду не вказано")
+        @Valid
+        Rental rental,
+
+        @Positive(message = "Сума платежу повинна бути додатною")
+        double amount,
+
+        @NotNull(message = "Дату платежу не вказано")
+        LocalDate paymentDate,
+
+        @NotNull(message = "Спосіб оплати не вказано")
+        PaymentMethod paymentMethod
+
+) implements Comparable<Payment> {
 
     @Override
     public int compareTo(Payment other) {
