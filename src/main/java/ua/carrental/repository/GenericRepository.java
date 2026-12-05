@@ -4,36 +4,34 @@ import ua.carrental.exception.DuplicateIdentityException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Stream;
 
 public class GenericRepository<T> {
 
-    private static final Logger log =
+    private static final Logger logger =
             LoggerFactory.getLogger(GenericRepository.class);
 
+    private final Map<String, T> items = new LinkedHashMap<>();
     private final Class<T> type;
     private final IdentityExtractor<T> extractor;
-    private final Map<String, T> items = new LinkedHashMap<>();
 
-    public GenericRepository(Class<T> type, IdentityExtractor<T> extractor) {
+    public GenericRepository(Class<T> type,
+                             IdentityExtractor<T> extractor) {
         this.type = type;
         this.extractor = extractor;
     }
 
     private String getIdentity(T item) {
         if (item == null) {
-            log.error("Item must not be null");
+            logger.error("Item must not be null");
             throw new IllegalArgumentException("Item must not be null");
         }
 
         String identity = extractor.identityOf(item);
 
         if (identity == null || identity.isBlank()) {
-            log.error("Identity must not be blank");
+            logger.error("Identity must not be blank");
             throw new IllegalArgumentException("Identity must not be blank");
         }
 
@@ -44,53 +42,63 @@ public class GenericRepository<T> {
         String identity = getIdentity(item);
 
         if (items.containsKey(identity)) {
-            log.warn("Duplicate {} rejected: {}", type.getSimpleName(), identity);
+            logger.warn("Duplicate {} rejected: {}",
+                    type.getSimpleName(), identity);
+
             throw new DuplicateIdentityException(identity, type);
         }
 
         items.put(identity, item);
-        log.info("Added {}: {}", type.getSimpleName(), identity);
+
+        logger.info("Added {}: {}", type.getSimpleName(), identity);
     }
 
     public boolean addIfAbsent(T item) {
         String identity = getIdentity(item);
 
         if (items.containsKey(identity)) {
-            log.warn("Duplicate {} rejected: {}", type.getSimpleName(), identity);
+            logger.warn("Duplicate {} rejected: {}",
+                    type.getSimpleName(), identity);
             return false;
         }
 
         items.put(identity, item);
-        log.info("Added {}: {}", type.getSimpleName(), identity);
+
+        logger.info("Added {}: {}", type.getSimpleName(), identity);
+
         return true;
     }
 
     public void addAll(Collection<? extends T> items) {
-        for (T item : items) {
-            add(item);
-        }
+        items.forEach(this::add);
     }
 
     public boolean removeByIdentity(String identity) {
-        if (items.remove(identity) != null) {
-            log.info("Removed {}: {}", type.getSimpleName(), identity);
-            return true;
+        T removed = items.remove(identity);
+
+        if (removed == null) {
+            logger.warn("{} not found: {}",
+                    type.getSimpleName(), identity);
+            return false;
         }
 
-        log.warn("{} not found: {}", type.getSimpleName(), identity);
-        return false;
+        logger.info("Removed {}: {}",
+                type.getSimpleName(), identity);
+        return true;
     }
 
     public Optional<T> findByIdentity(String identity) {
-        T item = items.get(identity);
+        Optional<T> result = Optional.ofNullable(items.get(identity));
 
-        if (item == null) {
-            log.warn("{} not found: {}", type.getSimpleName(), identity);
+        if (result.isEmpty()) {
+            logger.warn("{} not found: {}",
+                    type.getSimpleName(), identity);
         } else {
-            log.info("Found {}: {}", type.getSimpleName(), identity);
+            logger.info("Found {}: {}",
+                    type.getSimpleName(), identity);
         }
 
-        return Optional.ofNullable(item);
+        return result;
     }
 
     public List<T> findAll() {
@@ -99,5 +107,50 @@ public class GenericRepository<T> {
 
     public int size() {
         return items.size();
+    }
+
+    public Stream<T> stream() {
+        return findAll().stream();
+    }
+
+    public List<T> findAllSorted(Comparator<T> comparator) {
+        return findAllSorted(comparator, "custom comparator");
+    }
+
+    public List<T> findAllSorted(Comparator<T> comparator,
+                                 String criterion) {
+
+        List<T> result = stream()
+                .sorted(comparator)
+                .toList();
+
+        logger.info("Sorted {} by {}: {} elements",
+                type.getSimpleName(), criterion, result.size());
+
+        return result;
+    }
+
+    public List<T> findAllSortedByIdentity(SortOrder order) {
+        if (order == null) {
+            logger.error("Sort order must not be null");
+            throw new IllegalArgumentException(
+                    "Sort order must not be null");
+        }
+
+        Comparator<String> comparator = Comparator.naturalOrder();
+
+        if (order == SortOrder.DESC) {
+            comparator = comparator.reversed();
+        }
+
+        List<T> result = items.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(comparator))
+                .map(Map.Entry::getValue)
+                .toList();
+
+        logger.info("Sorted {} by identity {}: {} elements",
+                type.getSimpleName(), order, result.size());
+
+        return result;
     }
 }

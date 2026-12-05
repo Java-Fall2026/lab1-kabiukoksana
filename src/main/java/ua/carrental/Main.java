@@ -1,150 +1,209 @@
 package ua.carrental;
 
+import ua.carrental.config.AppConfig;
+import ua.carrental.loader.*;
 import ua.carrental.model.*;
-import ua.carrental.repository.GenericRepository;
-import ua.carrental.exception.DuplicateIdentityException;
-import ua.carrental.loader.CustomerLoader;
+import ua.carrental.repository.*;
+import ua.carrental.storage.FileStorage;
+
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.LocalDate;
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 
 public class Main {
 
-    private static final Logger log =
+    private static final Logger logger =
             LoggerFactory.getLogger(Main.class);
 
     public static void main(String[] args) {
 
-        log.info("Application started");
+        try (ValidatorFactory factory =
+                     Validation.buildDefaultValidatorFactory()) {
 
-        GenericRepository<Car> cars =
-                new GenericRepository<>(Car.class,
-                        car -> car.getLicensePlate());
+            Validator validator = factory.getValidator();
 
-        GenericRepository<Customer> customers =
-                new GenericRepository<>(Customer.class,
-                        customer -> customer.driverLicense());
+            AppConfig config = AppConfig.load();
 
-        GenericRepository<Payment> payments =
-                new GenericRepository<>(Payment.class,
-                        payment -> payment.paymentId());
+            Path carsFile = config.getPath("cars.file");
+            Path paymentsFile = config.getPath("payments.file");
+            Path brokenFile = config.getPath("broken.file");
+            Path savedFile = config.getPath("cars.saved.file");
 
-        System.out.println("\n1. Створення об'єктів");
+            System.out.println("Лабораторна робота №6");
+            System.out.println("Файли, серіалізація та валідація");
 
-        Car car = Car.of("CE1234AB", "Toyota Corolla",
-                2020, 65000, CarStatus.AVAILABLE);
+            System.out.println("\n1. Читання конфігурації");
 
-        Customer customer = new Customer(
-                "DL999999", "Ivan", "Petrenko",
-                LocalDate.of(1995, 5, 12));
+            System.out.println("Автомобілі: " + carsFile);
+            System.out.println("Платежі: " + paymentsFile);
+            System.out.println("Пошкоджений файл: " + brokenFile);
+            System.out.println("Файл збереження: " + savedFile);
 
-        Branch branch = new Branch(
-                "Central Branch", "Chernivtsi");
+            logger.info("Configuration loaded");
 
-        Rental rental = new Rental(
-                car, customer, branch,
-                LocalDate.of(2026, 12, 1),
-                LocalDate.of(2026, 12, 6));
+            CarRepository cars = new CarRepository();
+            PaymentRepository payments = new PaymentRepository();
 
-        Payment payment = new Payment(
-                "P001", rental, 7500,
-                LocalDate.of(2026, 12, 1),
-                PaymentMethod.CASH);
+            FileStorage<Car> carStorage =
+                    new FileStorage<>(Car.class);
 
-        cars.add(car);
-        customers.add(customer);
-        payments.add(payment);
+            FileStorage<Payment> paymentStorage =
+                    new FileStorage<>(Payment.class);
 
-        System.out.println("\n2. Пошук автомобіля");
+            DataLoader<Car> carLoader =
+                    new DataLoader<>(carStorage, cars, validator);
 
-        System.out.println(cars.findByIdentity("CE1234AB")
-                .map(Object::toString)
-                .orElse("Автомобіль не знайдено"));
+            DataLoader<Payment> paymentLoader =
+                    new DataLoader<>(paymentStorage, payments, validator);
 
-        System.out.println(cars.findByIdentity("AA0000AA")
-                .map(Object::toString)
-                .orElse("Автомобіль не знайдено"));
+            System.out.println("\n2. Завантаження автомобілів JSON");
 
-        System.out.println("\n3. Пошук клієнта");
+            LoadResult carResult = carLoader.load(carsFile);
+            printResult(carResult);
 
-        System.out.println(customers.findByIdentity("DL999999")
-                .map(Object::toString)
-                .orElse("Клієнта не знайдено"));
+            System.out.println("\n3. Завантаження платежів YAML");
 
-        System.out.println(customers.findByIdentity("DL000000")
-                .map(Object::toString)
-                .orElse("Клієнта не знайдено"));
+            LoadResult paymentResult =
+                    paymentLoader.load(paymentsFile);
 
-        System.out.println("\n4. Пошук платежу");
+            printResult(paymentResult);
 
-        System.out.println(payments.findByIdentity("P001")
-                .map(Object::toString)
-                .orElse("Платіж не знайдено"));
+            System.out.println("\n4. Автомобілі в репозиторії");
 
-        System.out.println(payments.findByIdentity("P999")
-                .map(Object::toString)
-                .orElse("Платіж не знайдено"));
+            cars.findAll().forEach(System.out::println);
 
-        System.out.println("\n5. Завантаження клієнтів із CSV");
+            System.out.println("\n5. Платежі в репозиторії");
 
-        for (Customer item : CustomerLoader.load(
-                Path.of("data/customers.csv"))) {
+            payments.findAll().forEach(payment ->
+                    System.out.println(
+                            payment.paymentId() +
+                                    " | " + payment.amount() +
+                                    " грн | " + payment.paymentDate() +
+                                    " | " + payment.paymentMethod()));
 
-            if (!customers.addIfAbsent(item)) {
-                System.out.println("Пропущено дублікат: "
-                        + item.driverLicense());
+            System.out.println("\n6. Завантаження пошкодженого файлу");
+
+            LoadResult brokenResult =
+                    carLoader.load(brokenFile);
+
+            printResult(brokenResult);
+
+            System.out.println("\n7. Зміна вмісту репозиторію");
+
+            Car newCar = Car.of(
+                    "CE2026AA",
+                    "Toyota Camry",
+                    2024,
+                    12000,
+                    CarStatus.AVAILABLE
+            );
+
+            if (validator.validate(newCar).isEmpty()) {
+                cars.addIfAbsent(newCar);
+            }
+
+            cars.removeByIdentity("CE1002AA");
+
+            System.out.println("Кількість автомобілів: "
+                    + cars.size());
+
+            System.out.println("\n8. Збереження автомобілів");
+
+            List<Car> original = cars.findAll();
+
+            carStorage.save(savedFile, original);
+
+            System.out.println("Дані збережено у файл: "
+                    + savedFile);
+
+            logger.info("Saved {} cars to {}",
+                    original.size(), savedFile);
+
+            System.out.println("\n9. Повторне завантаження");
+
+            CarRepository restoredCars = new CarRepository();
+
+            DataLoader<Car> restoredLoader =
+                    new DataLoader<>(
+                            carStorage, restoredCars, validator);
+
+            LoadResult restoredResult =
+                    restoredLoader.load(savedFile);
+
+            printResult(restoredResult);
+
+            System.out.println("\n10. Порівняння даних");
+
+            List<Car> restored = restoredCars.findAll();
+
+            boolean equal = original.size() == restored.size();
+
+            if (equal) {
+                for (int i = 0; i < original.size(); i++) {
+
+                    Car a = original.get(i);
+                    Car b = restored.get(i);
+
+                    if (!a.equals(b) ||
+                            !a.getModel().equals(b.getModel()) ||
+                            a.getYear() != b.getYear() ||
+                            a.getMileage() != b.getMileage() ||
+                            a.getStatus() != b.getStatus()) {
+
+                        equal = false;
+                        break;
+                    }
+                }
+            }
+
+            System.out.println("Початкова кількість: "
+                    + original.size());
+
+            System.out.println("Відновлена кількість: "
+                    + restored.size());
+
+            System.out.println("Дані збігаються: "
+                    + (equal ? "Так" : "Ні"));
+
+            logger.info("Round-trip comparison: {}", equal);
+
+            System.out.println("\nПрограма завершила роботу");
+
+            logger.info("Application completed successfully");
+
+        } catch (IOException | IllegalArgumentException e) {
+
+            logger.error("Application error", e);
+
+            System.out.println("Помилка: " + e.getMessage());
+        }
+    }
+
+    private static void printResult(LoadResult result) {
+
+        System.out.println("Прочитано: " + result.readCount());
+        System.out.println("Додано: " + result.addedCount());
+        System.out.println("Відкинуто: " + result.rejectedCount());
+
+        if (!result.rejected().isEmpty()) {
+
+            System.out.println("Відкинуті записи:");
+
+            for (RejectedRecord record : result.rejected()) {
+
+                System.out.println(
+                        "Запис №" + record.recordNumber() +
+                                " | Поле: " + record.field() +
+                                " | Причина: " + record.message()
+                );
             }
         }
-
-        System.out.println("Кількість клієнтів: "
-                + customers.size());
-
-        for (Customer item : customers.findAll()) {
-            System.out.println(item);
-        }
-
-        System.out.println("\n6. Перевірка дубліката через add");
-
-        try {
-            cars.add(car);
-        } catch (DuplicateIdentityException e) {
-            System.out.println("Помилка: автомобіль вже існує");
-        }
-
-        System.out.println("\n7. Перевірка через addIfAbsent");
-
-        boolean added = cars.addIfAbsent(car);
-
-        System.out.println("Об'єкт додано: " + added);
-        System.out.println("Кількість автомобілів: " + cars.size());
-
-        System.out.println("\n8. Видалення об'єктів");
-
-        System.out.println("Видалення наявного автомобіля: "
-                + cars.removeByIdentity("CE1234AB"));
-
-        System.out.println("Видалення відсутнього автомобіля: "
-                + cars.removeByIdentity("AA0000AA"));
-
-        System.out.println("\n9. Перевірка некоректних даних");
-
-        try {
-            cars.add(null);
-        } catch (IllegalArgumentException e) {
-            System.out.println("Помилка: некоректний об'єкт");
-        }
-
-        System.out.println("\n10. Кількість об'єктів");
-
-        System.out.println("Автомобілі: " + cars.size());
-        System.out.println("Клієнти: " + customers.size());
-        System.out.println("Платежі: " + payments.size());
-
-        log.info("Application completed successfully");
-
-        System.out.println("\nПрограма успішно завершила роботу");
     }
 }

@@ -1,6 +1,7 @@
 package ua.carrental.model;
 
 import ua.carrental.util.CarRentalUtils;
+
 import java.time.LocalDate;
 
 public record Customer(

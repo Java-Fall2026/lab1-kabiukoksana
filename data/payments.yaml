@@ -1,0 +1,164 @@
+- paymentId: P001
+  rental:
+    car: {licensePlate: CE1001AA, model: Toyota Corolla, year: 2020, mileage: 65000, status: AVAILABLE}
+    customer: {driverLicense: DL123456, firstName: Ivan, lastName: Petrenko, birthDate: "1995-05-12"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 2500.50
+  paymentDate: "2026-11-02"
+  paymentMethod: CASH
+
+- paymentId: P002
+  rental:
+    car: {licensePlate: CE1002AA, model: BMW X5, year: 2023, mileage: 30000, status: RENTED}
+    customer: {driverLicense: DL123457, firstName: Olena, lastName: Ivanenko, birthDate: "1998-03-15"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 4200.75
+  paymentDate: "2026-11-03"
+  paymentMethod: CREDIT_CARD
+
+- paymentId: P003
+  rental:
+    car: {licensePlate: CE1003AA, model: Audi A4, year: 2019, mileage: 85000, status: AVAILABLE}
+    customer: {driverLicense: DL123458, firstName: Andrii, lastName: Melnyk, birthDate: "1993-06-20"}
+    branch: {name: North Branch, location: Kyiv}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 3100.00
+  paymentDate: "2026-11-02"
+  paymentMethod: ONLINE
+
+- paymentId: P004
+  rental:
+    car: {licensePlate: CE1004AA, model: Volkswagen Golf, year: 2021, mileage: 45000, status: AVAILABLE}
+    customer: {driverLicense: DL123459, firstName: Maria, lastName: Bondar, birthDate: "1999-08-11"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 1800.25
+  paymentDate: "2026-11-04"
+  paymentMethod: DEBIT_CARD
+
+- paymentId: P005
+  rental:
+    car: {licensePlate: CE1005AA, model: Skoda Octavia, year: 2022, mileage: 35000, status: RESERVED}
+    customer: {driverLicense: DL123460, firstName: Petro, lastName: Koval, birthDate: "1990-01-10"}
+    branch: {name: West Branch, location: Lviv}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 2300.00
+  paymentDate: "2026-11-03"
+  paymentMethod: CASH
+
+- paymentId: P006
+  rental:
+    car: {licensePlate: CE1006AA, model: Ford Focus, year: 2018, mileage: 95000, status: AVAILABLE}
+    customer: {driverLicense: DL123461, firstName: Anna, lastName: Tkachenko, birthDate: "1997-02-18"}
+    branch: {name: West Branch, location: Lviv}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 1500.50
+  paymentDate: "2026-11-02"
+  paymentMethod: ONLINE
+
+- paymentId: P007
+  rental:
+    car: {licensePlate: CE1007AA, model: Hyundai Tucson, year: 2024, mileage: 15000, status: AVAILABLE}
+    customer: {driverLicense: DL123462, firstName: Roman, lastName: Shevchenko, birthDate: "1994-07-21"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 4500.00
+  paymentDate: "2026-11-05"
+  paymentMethod: CREDIT_CARD
+
+- paymentId: P008
+  rental:
+    car: {licensePlate: CE1008AA, model: Kia Sportage, year: 2020, mileage: 55000, status: RENTED}
+    customer: {driverLicense: DL123463, firstName: Sofia, lastName: Kravchuk, birthDate: "1996-09-12"}
+    branch: {name: North Branch, location: Kyiv}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 2800.50
+  paymentDate: "2026-11-03"
+  paymentMethod: DEBIT_CARD
+
+- paymentId: P009
+  rental:
+    car: {licensePlate: CE1009AA, model: Renault Megane, year: 2017, mileage: 110000, status: AVAILABLE}
+    customer: {driverLicense: DL123464, firstName: Viktor, lastName: Moroz, birthDate: "1989-04-14"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 1400.00
+  paymentDate: "2026-11-02"
+  paymentMethod: CASH
+
+- paymentId: P010
+  rental:
+    car: {licensePlate: CE1010AA, model: Mazda 6, year: 2021, mileage: 40000, status: RESERVED}
+    customer: {driverLicense: DL123465, firstName: Natalia, lastName: Savchuk, birthDate: "1992-10-25"}
+    branch: {name: West Branch, location: Lviv}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 3200.75
+  paymentDate: "2026-11-04"
+  paymentMethod: ONLINE
+
+- paymentId: P011
+  rental:
+    car: {licensePlate: CE1011AA, model: Honda Civic, year: 2023, mileage: 25000, status: AVAILABLE}
+    customer: {driverLicense: DL123466, firstName: Maksym, lastName: Oliinyk, birthDate: "1998-12-05"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 3600.00
+  paymentDate: "2026-11-03"
+  paymentMethod: CREDIT_CARD
+
+- paymentId: P012
+  rental:
+    car: {licensePlate: CE1001AA, model: Toyota Corolla, year: 2020, mileage: 65000, status: AVAILABLE}
+    customer: {driverLicense: DL123456, firstName: Ivan, lastName: Petrenko, birthDate: "1995-05-12"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: -500.00
+  paymentDate: "2026-11-02"
+  paymentMethod: CASH
+
+- paymentId: ""
+  rental:
+    car: {licensePlate: CE1001AA, model: Toyota Corolla, year: 2020, mileage: 65000, status: AVAILABLE}
+    customer: {driverLicense: DL123456, firstName: Ivan, lastName: Petrenko, birthDate: "1995-05-12"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 2000.00
+  paymentDate: "2026-11-02"
+  paymentMethod: CASH
+
+- paymentId: P014
+  rental:
+    car: {licensePlate: CE1001AA, model: Toyota Corolla, year: 2020, mileage: 65000, status: AVAILABLE}
+    customer: {driverLicense: DL123456, firstName: Ivan, lastName: Petrenko, birthDate: "1995-05-12"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 2500.00
+  paymentDate: "2026-11-01"
+  paymentMethod: CASH
+
+- paymentId: P001
+  rental:
+    car: {licensePlate: CE1001AA, model: Toyota Corolla, year: 2020, mileage: 65000, status: AVAILABLE}
+    customer: {driverLicense: DL123456, firstName: Ivan, lastName: Petrenko, birthDate: "1995-05-12"}
+    branch: {name: Central Branch, location: Chernivtsi}
+    startDate: "2026-11-02"
+    endDate: "2026-11-07"
+  amount: 2500.50
+  paymentDate: "2026-11-02"
+  paymentMethod: CASH
